@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ZenithDesk — True Next-Level Multi-Chair Live Desk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root { --bg:#0a0a0c; --panel:#16161a; --accent:#ff6b35; --accent2:#5aa9ff; --text:#f0f0f0; --dim:#888; --ok:#5dffa0; --warn:#ffaa55; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; max-width: 1400px; margin-inline: auto; }
+h1 { font-size: 1.8rem; margin: 0 0 4px; color: var(--accent); }
+.sub { color: var(--dim); font-size: 0.9rem; margin-bottom: 16px; }
+#status { background: var(--panel); padding: 10px 14px; border-radius: 8px; margin: 8px 0; min-height: 1.4em; border-left: 4px solid var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 14px 0; }
+label { font-size: 0.8rem; color: var(--dim); display: flex; flex-direction: column; gap: 4px; }
+input, select { background: #111; color: var(--text); border: 1px solid #333; padding: 6px 10px; border-radius: 6px; font-size: 0.95rem; }
+button { background: #222; color: white; border: 1px solid #444; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+#playhead-wrap { background: #222; height: 10px; border-radius: 5px; margin: 12px 0; overflow: hidden; position: relative; }
+#playhead { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.05s linear; }
+.chairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 16px 0; }
+.chair { background: var(--panel); padding: 12px; border-radius: 10px; border: 1px solid #222; }
+.chair h3 { margin: 0 0 8px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.steps { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 8px; }
+.step { width: 24px; height: 24px; background: #222; border-radius: 3px; cursor: pointer; border: 1px solid #333; position: relative; transition: background 0.1s; }
+.step.on { background: var(--accent2); }
+.step[data-vel="40"] { background: #3a7acc; }
+.step[data-vel="70"] { background: #4a9aff; }
+.step[data-vel="100"] { background: var(--accent); }
+.step.playhead { outline: 2px solid #ffcc00; outline-offset: 1px; box-shadow: 0 0 8px #ffcc00; }
+.step.bar-start { border-left: 2px solid #555; }
+#tap-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.6rem; cursor: pointer; z-index: 100; text-align: center; gap: 12px; }
+#tap-overlay small { font-size: 0.7em; color: #aaa; }
+.note { font-size: 0.75rem; color: var(--dim); margin-top: 20px; line-height: 1.5; }
+.progress { height: 6px; background: #222; border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+.midi-status { font-size: 0.8rem; color: var(--ok); }
+.mute { font-size: 0.7rem; padding: 2px 6px; }
+.gain-slider { width: 70px; }
+</style>
+</head>
+<body>
+<div id="tap-overlay">
+  Tap to start audio
+  <small>Unlocks AudioContext. iOS: silent switch mutes Web Audio.<br>Hardware MIDI keyboard preferred (on-screen is fallback only).</small>
+</div>
+
+<h1>ZenithDesk</h1>
+<p class="sub">True next-level elevated multi-chair live step-grid + instrument desk. Complete WorkinWithAI Audio Engine ship-gate. Free.</p>
+
+<div id="status">Tap to start · loading samples…</div>
+<div class="progress"><div class="progress-bar" id="progress"></div></div>
+<div id="midi-status" class="midi-status"></div>
+
+<div class="controls">
+  <label>BPM <input id="bpm" type="number" min="60" max="180" value="92" style="width:70px"></label>
+  <label>Key <select id="key">
+    <option value="Am">A minor</option>
+    <option value="C">C major</option>
+    <option value="F">F major</option>
+    <option value="G">G major</option>
+    <option value="Dm">D minor</option>
+    <option value="Em">E minor</option>
+    <option value="A">A major</option>
+    <option value="D">D major</option>
+  </select></label>
+  <label>Chords (4) <input id="chords" value="Am F C G" style="width:180px" placeholder="Am F C G"></label>
+  <label>Bars <select id="bars">
+    <option value="4">4</option>
+    <option value="8" selected>8</option>
+    <option value="16">16</option>
+  </select></label>
+  <label>Recipe <select id="recipe">
+    <option value="pocket">Pocket</option>
+    <option value="sparse">Sparse</option>
+    <option value="busy">Busy</option>
+    <option value="fill">Fill</option>
+  </select></label>
+  <label>Swing % (live only) <input id="swing" type="number" min="0" max="60" value="0" style="width:60px"></label>
+  <button id="play" class="primary" disabled>Play</button>
+  <button id="stop" disabled>Stop</button>
+  <button id="export-wav" disabled>Export WAV</button>
+  <button id="export-wav-tail" disabled>WAV + Tail</button>
+  <button id="export-midi" disabled>Export MIDI</button>
+</div>
+
+<div id="playhead-wrap"><div id="playhead"></div></div>
+
+<div id="grids" class="chairs"></div>
+
+<div class="note">
+  Samples pinned to PreEight@d58301e4a494555f411a2afbc448b724136eee76 (FluidR3). Never @main or @gh-pages.<br>
+  User BPM (60–180), key, and 4-chord progression come first and persist in localStorage. Used in playback and export.<br>
+  Lookahead scheduler on AudioContext clock only (LOOKAHEAD_MS=25, SCHEDULE_AHEAD=0.12). Live mutable state: changes to recipe, mutes, BPM, chords, swing apply within one bar.<br>
+  Click steps to cycle velocity: off / 40 / 70 / 100. Swing is live-only; exports stay grid-exact.<br>
+  Exports: OfflineAudioContext, exact length Math.round(bars * 4 * 60 / bpm * 48000), first downbeat at sample 0, folded ring-out tail for seamless loop, 48 kHz 24-bit stereo, peak ≤ -1 dBFS.<br>
+  Matching full multi-track MIDI with tempo and 4/4. Chord-aware triad voicing (bass root, piano/nylon root+3rd+5th). Hardware MIDI preferred.<br>
+  Per-chair gain → DynamicsCompressorNode safety limiter → destination. Clean stop on tab hide. No Math.random in export path.<br>
+  Keyboard: Space = play/stop. Acceptance checks reported on export.
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
